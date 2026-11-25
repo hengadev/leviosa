@@ -114,7 +114,8 @@ variables {
   hcloud_token     = "test-hcloud-token"
   cloudflare_token = "test-cloudflare-token"
   # terraform.tfvars holds a placeholder until the operator fills it in.
-  infisical_project_id = "00000000-0000-0000-0000-000000000000"
+  infisical_project_id      = "00000000-0000-0000-0000-000000000000"
+  care_infisical_project_id = "00000000-0000-0000-0000-000000000000"
 }
 
 # ---------------------------------------------------------------------------
@@ -381,9 +382,19 @@ run "server_and_dns" {
       toset([for r in cloudflare_dns_record.web : r.name]) == toset([
         "livio.leviosa.care", "admin.leviosa.care", "staff.leviosa.care",
         "staging.leviosa.care", "admin-staging.leviosa.care", "staff-staging.leviosa.care",
+        "projet.leviosa.care",
       ])
     )
-    error_message = "The server's hosts, each with an A and an AAAA record, must be exactly livio, admin, staff, staging, admin-staging and staff-staging (no analytics)."
+    error_message = "The server's hosts, each with an A and an AAAA record, must be exactly livio, admin, staff, staging, admin-staging, staff-staging and projet (no analytics)."
+  }
+
+  assert {
+    condition = (
+      aws_s3_bucket_public_access_block.care["private"].block_public_policy &&
+      aws_s3_bucket_public_access_block.care["private"].restrict_public_buckets &&
+      alltrue([for b in aws_s3_bucket_public_access_block.care : b.block_public_acls && b.ignore_public_acls])
+    )
+    error_message = "leviosa.care's private bucket must block all public access, and neither bucket may use ACLs."
   }
 
   assert {
