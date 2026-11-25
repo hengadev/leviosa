@@ -1,5 +1,7 @@
 # Leviosa
 
+> **Naming.** This repository (`leviosa`) is Livio **and** the shared server's infrastructure: every resource named bare `leviosa` (`/opt/leviosa`, `leviosa_network`, the Infisical project `leviosa`, `henga/leviosa-*` images, IAM users) is Livio's. The sibling repository `leviosa.care` is the Leviosa rental website, a guest on this server (https://projet.leviosa.care). Its resources are named `leviosa-care` / `care_*` (see `docs/deployment/README.md`, "Guest"). One exception: Livio's own S3 buckets use the prefix `leviosa-care-` (`bucket_prefix`), while the website's buckets use `leviosa-care-site-`.
+
 Leviosa is booking and activity management software for service businesses — massage therapy practices, studios, and similar appointment-based businesses that need to manage rooms, staff schedules, and clients in one place.
 
 ## Features

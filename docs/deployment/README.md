@@ -279,3 +279,7 @@ The GitHub repository is public. The consequences:
 | Terraform, `tf.sh`, KMS, buckets, IAM | [infra/terraform/README.md](../../infra/terraform/README.md) |
 | CI and its secrets | [ci.md](ci.md) |
 | Promote and rollback | [promote.md](promote.md) |
+
+## Guest: leviosa.care's demo (projet.leviosa.care)
+
+The Leviosa rental website (separate repo `../leviosa.care`) runs on this server as a guest. It has its own stack at `/opt/leviosa-care` (`care_app`) and its own Postgres role and database on production's Postgres, isolated both ways. It also has its own buckets and IAM user (`terraform/care.tf`), its own Infisical project `leviosa-care` (rendered by the same Agent into `env/care.env`), a Caddy site block and a daily billing timer (`ansible/roles/care`). It is released from the operator's computer with `make deploy` in that repo, never through the deploy gate. Runbook: `../leviosa.care/deploy/README.md`.
