@@ -1,0 +1,25 @@
+---
+# care role: leviosa.care's demo (separate repo ../leviosa.care, served at
+# https://projet.leviosa.care; terraform/care.tf). A guest on this server:
+# its stack root, its Postgres role and database on production's Postgres,
+# and the daily billing run. Releases come from that repo (`make deploy`),
+# never from Ansible.
+
+care_root: "{{ app_care_root | default('/opt/leviosa-care') }}"
+care_prod_root: "{{ app_prod_root | default('/opt/leviosa') }}"
+
+care_script_src: "{{ playbook_dir }}/../../compose/setup-care-db.sh"
+care_script: /usr/local/sbin/leviosa-setup-care-db
+
+# The `leviosa-care` project's ID: care_infisical_project_id in
+# infra/terraform/terraform.tfvars, the one place it is set.
+care_tfvars_file: "{{ playbook_dir }}/../../terraform/terraform.tfvars"
+care_infisical_project_id: >-
+  {{ lookup('ansible.builtin.file', care_tfvars_file)
+     | regex_findall('(?im)^\s*care_infisical_project_id\s*=\s*"([0-9a-f-]{36})"')
+     | first | default('') }}
+
+# The daily billing run (POST /paiement/mensualites): charges the months after
+# the first, off-session. Time is the server's (UTC): 10:00 UTC is 06:00 in
+# Martinique, after the app's day has turned.
+care_billing_on_calendar: "*-*-* 10:00:00"

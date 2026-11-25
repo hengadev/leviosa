@@ -204,6 +204,12 @@
     - role: shared_services
       tags: ['shared_services', 'setup']
 
+    # leviosa.care's demo (../leviosa.care, https://projet.leviosa.care):
+    # its stack root, its Postgres role and database on production's
+    # Postgres, its daily billing timer. Needs Postgres up (above).
+    - role: care
+      tags: ['care']
+
     # Backups, last: root timers for the daily database dump and
     # configuration archive and the weekly age-encrypted Infisical snapshot,
     # plus leviosa-restore-test (issue 028, roles/backup/README.md). The
@@ -231,7 +237,7 @@
           - "Server: {{ ansible_facts['default_ipv4']['address'] | default(ansible_host) }}"
           - "Domain: {{ app_domain }}"
           - "Deploy user: {{ deploy_user }} (deploy gate only)"
-          - "Stack roots: {{ app_prod_root }}, {{ app_staging_root }}"
+          - "Stack roots: {{ app_prod_root }}, {{ app_staging_root }}, {{ app_care_root }}"
           - "Infisical Agent: {{ 'installed' if leviosa_infisical_credential_present else 'skipped (no credential; run make infisical-agent)' }}"
           - "Notifications: {{ host_notify_email }}"
           - >-

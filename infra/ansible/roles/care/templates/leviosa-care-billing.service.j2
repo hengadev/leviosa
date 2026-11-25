@@ -1,0 +1,10 @@
+# {{ ansible_managed }}
+# leviosa.care's daily billing run (roles/care): /usr/local/sbin/leviosa-care-billing.
+[Unit]
+Description=leviosa.care daily billing run
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/leviosa-care-billing

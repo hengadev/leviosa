@@ -57,6 +57,8 @@ infisical_agent_render_script: "{{ role_path }}/../../../infisical/render-templa
 infisical_agent_stack_roots:
   prod: "{{ app_prod_root }}"
   staging: "{{ app_staging_root }}"
+  # leviosa.care's demo (../leviosa.care; terraform/care.tf).
+  care: "{{ app_care_root | default('/opt/leviosa-care') }}"
 infisical_agent_env_dir_name: env
 
 # 60s is the Agent's minimum polling interval; a shorter value makes the
@@ -113,6 +115,9 @@ infisical_agent_templates:
   - { env: staging, name: frontend, service: staging_frontend, recreate: true }
   - { env: staging, name: redis, service: staging_redis, recreate: true }
   - { env: staging, name: admin, service: staging_admin, recreate: false }
+  # leviosa.care's demo: one env file for its app and one-offs, from the
+  # `leviosa-care` Infisical project (render-template.sh's `care`).
+  - { env: care, name: care, service: care_app, recreate: true }
 
 # Infisical CLI apt repository.
 infisical_agent_apt_baseurl: "https://artifacts-cli.infisical.com"

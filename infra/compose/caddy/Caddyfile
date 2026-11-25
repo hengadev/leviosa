@@ -142,3 +142,37 @@ staging.leviosa.care, admin-staging.leviosa.care, staff-staging.leviosa.care {
 		format json
 	}
 }
+
+# ─── leviosa.care's demo ─────────────────────────────────────────────────────
+
+# The Leviosa rental website (separate repo ../leviosa.care; its own stack in
+# /opt/leviosa-care, Terraform in care.tf). One SvelteKit server takes
+# everything, Stripe's notification (/paiement/notification) included.
+# Open like staging, and kept out of search results the same way.
+projet.leviosa.care {
+	import tls_{$LEVIOSA_CADDY_TLS:cloudflare}
+
+	reverse_proxy care_app:3000 {
+		lb_try_duration 30s
+		lb_try_interval 250ms
+	}
+
+	header X-Robots-Tag "noindex"
+	header {
+		X-Robots-Tag "noindex"
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	log {
+		output file /var/log/caddy/care-access.log {
+			roll_size 100mb
+			roll_keep 5
+			roll_keep_for 720h
+		}
+		format json
+	}
+}

@@ -1,0 +1,15 @@
+#!/bin/sh
+# {{ ansible_managed }}
+# leviosa.care's daily billing run (roles/care), started by
+# leviosa-care-billing.timer. The request is made from inside the app
+# container, which holds BILLING_RUN_SECRET in its own environment: the
+# secret never appears on this host's command lines. JSON body: SvelteKit
+# refuses cross-site form POSTs without an Origin. Does nothing (success)
+# while the app is not deployed.
+set -eu
+c=$(docker compose --project-directory {{ care_root }} ps --quiet care_app 2>/dev/null || true)
+if [ -z "$c" ]; then
+	echo "care_app is not running: nothing to do"
+	exit 0
+fi
+exec docker exec "$c" sh -c 'wget -q -O - --header "x-billing-secret: $BILLING_RUN_SECRET" --header "content-type: application/json" --post-data "{}" http://127.0.0.1:3000/paiement/mensualites'

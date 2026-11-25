@@ -1,0 +1,10 @@
+# {{ ansible_managed }}
+[Unit]
+Description=leviosa.care daily billing run
+
+[Timer]
+OnCalendar={{ care_billing_on_calendar }}
+Persistent=true
+
+[Install]
+WantedBy=timers.target

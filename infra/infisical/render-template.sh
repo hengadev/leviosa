@@ -34,21 +34,33 @@ env_slug=$2
 
 [ -f "$template" ] || die "template not found: $template"
 
+# `care` is leviosa.care's demo (terraform/care.tf): its own Infisical
+# project, `leviosa-care`, environment staging.
+project_var=infisical_project_id
 case $env_slug in
 dev | staging | prod) ;;
-*) die "invalid environment: '$env_slug' (expected dev, staging or prod)" ;;
+care)
+	project_var=care_infisical_project_id
+	env_slug=staging
+	;;
+*) die "invalid environment: '$env_slug' (expected dev, staging, prod or care)" ;;
 esac
 
 script_dir=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 tfvars="$script_dir/../terraform/terraform.tfvars"
 
-if [ -n "${LEVIOSA_INFISICAL_PROJECT_ID:-}" ]; then
-	project_id=$LEVIOSA_INFISICAL_PROJECT_ID
-	source_name="LEVIOSA_INFISICAL_PROJECT_ID"
+if [ "$project_var" = infisical_project_id ]; then
+	override_name=LEVIOSA_INFISICAL_PROJECT_ID override=${LEVIOSA_INFISICAL_PROJECT_ID:-}
+else
+	override_name=LEVIOSA_CARE_INFISICAL_PROJECT_ID override=${LEVIOSA_CARE_INFISICAL_PROJECT_ID:-}
+fi
+if [ -n "$override" ]; then
+	project_id=$override
+	source_name=$override_name
 else
 	[ -f "$tfvars" ] || die "$tfvars not found (it holds infisical_project_id)"
-	project_id=$(sed -n 's/^[[:space:]]*infisical_project_id[[:space:]]*=[[:space:]]*"\([^"]*\)".*$/\1/p' "$tfvars" | head -n 1)
-	source_name="infisical_project_id in infra/terraform/terraform.tfvars"
+	project_id=$(sed -n 's/^[[:space:]]*'"$project_var"'[[:space:]]*=[[:space:]]*"\([^"]*\)".*$/\1/p' "$tfvars" | head -n 1)
+	source_name="$project_var in infra/terraform/terraform.tfvars"
 fi
 
 # A UUID, which also keeps the sed replacement below literal.

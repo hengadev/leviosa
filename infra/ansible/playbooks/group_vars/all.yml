@@ -49,6 +49,8 @@ deploy_user: leviosa
 # Must match infra/compose/deploy's defaults and infra/compose/README.md.
 app_prod_root: /opt/leviosa
 app_staging_root: /opt/leviosa-staging
+# leviosa.care's demo (roles/care, terraform/care.tf).
+app_care_root: /opt/leviosa-care
 
 # ============================================
 # Deploy gate (roles/deploy_gate, issue 022)

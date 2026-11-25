@@ -65,7 +65,7 @@ FAKE_PID="11111111-2222-3333-4444-555555555555"
 # Run ansible-playbook from infra/ansible (ansible.cfg: roles_path), against
 # the implicit localhost, never becoming root.
 run_play() {
-	(cd "$ansible_dir" && LEVIOSA_INFISICAL_PROJECT_ID="$FAKE_PID" \
+	(cd "$ansible_dir" && LEVIOSA_INFISICAL_PROJECT_ID="$FAKE_PID" LEVIOSA_CARE_INFISICAL_PROJECT_ID="$FAKE_PID" \
 		ansible-playbook -i localhost, "$@" )
 }
 
@@ -84,6 +84,7 @@ cat > "$work/render.yml" <<YAML
   vars:
     app_prod_root: $work/opt/leviosa
     app_staging_root: $work/opt/leviosa-staging
+    app_care_root: $work/opt/leviosa-care
   roles:
     # when: false runs no task; the role's defaults still load, so the
     # rendering below sees exactly what a real run would.
@@ -135,6 +136,7 @@ assert "lookup(" not in blob and "{{" not in blob and "FAKE" not in blob
 assert cfg["sinks"][0]["config"]["path"] == "/etc/infisical-agent/credentials/token-sink.json"
 
 PROD, STAGING = f"{sys.argv[2]}/opt/leviosa", f"{sys.argv[2]}/opt/leviosa-staging"
+CARE = f"{sys.argv[2]}/opt/leviosa-care"
 # (env, name, service or None) — the issue 027 matrix.
 EXPECTED = [
     ("prod", "backend", "backend"),
@@ -149,11 +151,13 @@ EXPECTED = [
     ("staging", "frontend", "staging_frontend"),
     ("staging", "redis", "staging_redis"),
     ("staging", "admin", None),
+    # leviosa.care's demo (terraform/care.tf).
+    ("care", "care", "care_app"),
 ]
 entries = cfg["templates"]
 assert len(entries) == len(EXPECTED), f"{len(entries)} template entries"
 for entry, (env, name, service) in zip(entries, EXPECTED):
-    root = PROD if env == "prod" else STAGING
+    root = {"prod": PROD, "staging": STAGING, "care": CARE}[env]
     assert entry["source-path"] == f"/etc/infisical-agent/templates/{env}-{name}.env.tmpl"
     assert entry["destination-path"] == f"{root}/env/{name}.env"
     conf = entry["config"]
@@ -342,7 +346,7 @@ script, fake_pid = sys.argv[2], sys.argv[3]
 EXPECTED = [(e, n) for e in ("prod", "staging")
             for n in (["backend", "frontend", "redis", "caddy", "postgres",
                        "rabbitmq", "backup", "admin"] if e == "prod"
-                      else ["backend", "frontend", "redis", "admin"])]
+                      else ["backend", "frontend", "redis", "admin"])] + [("care", "care")]
 seen = [(r["item"]["env"], r["item"]["name"]) for r in results["results"]]
 assert sorted(seen) == sorted(EXPECTED), seen
 for r in results["results"]:
@@ -351,7 +355,7 @@ for r in results["results"]:
 	env, name = r["item"]["env"], r["item"]["name"]
 	src = f"{script.rsplit('/', 1)[0]}/templates/{name}.env.tmpl"
 	direct = subprocess.run([script, src, env], capture_output=True, text=True,
-	                        env={"LEVIOSA_INFISICAL_PROJECT_ID": fake_pid, "PATH": "/usr/bin:/bin"})
+	                        env={"LEVIOSA_INFISICAL_PROJECT_ID": fake_pid, "LEVIOSA_CARE_INFISICAL_PROJECT_ID": fake_pid, "PATH": "/usr/bin:/bin"})
 	assert direct.returncode == 0, direct.stderr
 	assert r["stdout"] == direct.stdout.rstrip("\n"), f"{env}/{name} differs from a direct render"
 	assert fake_pid in r["stdout"], f"{env}/{name} lacks the project ID"
