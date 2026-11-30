@@ -11,7 +11,7 @@ care_prod_root: "{{ app_prod_root | default('/opt/leviosa') }}"
 care_script_src: "{{ playbook_dir }}/../../compose/setup-care-db.sh"
 care_script: /usr/local/sbin/leviosa-setup-care-db
 
-# The `leviosa-care` project's ID: care_infisical_project_id in
+# The ID of the Infisical project "Leviosa.care Project": care_infisical_project_id in
 # infra/terraform/terraform.tfvars, the one place it is set.
 care_tfvars_file: "{{ playbook_dir }}/../../terraform/terraform.tfvars"
 care_infisical_project_id: >-

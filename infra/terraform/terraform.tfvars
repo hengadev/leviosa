@@ -69,6 +69,6 @@ infisical_host = "https://secrets.henga.dev"
 # settings). Plan refuses to run until this is a real project ID.
 infisical_project_id = "43399331-2dac-4023-b49b-1abe352dbb85"
 
-# OPERATOR: the `leviosa-care` project's ID (leviosa.care's demo, care.tf):
-# Infisical > leviosa-care > Project settings.
+# OPERATOR: the ID of the Infisical project "Leviosa.care Project"
+# (leviosa.care's demo, care.tf): Project settings > Project ID.
 care_infisical_project_id = "00000000-0000-0000-0000-000000000000"

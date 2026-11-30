@@ -12,8 +12,8 @@
 #                   anonymous access, the app hands out presigned URLs
 # Both take presigned PUTs from the browser, hence CORS for the site's origin.
 #
-# The IAM key and bucket names are written into the Infisical `leviosa-care`
-# project (staging, folder /s3), which the Agent renders into the app's env
+# The IAM key and bucket names are written into the Infisical project
+# "Leviosa.care Project" (staging, folder /s3), which the Agent renders into the app's env
 # file. Terraform's Infisical identity needs write access to that project.
 #
 # Only a demo for now: no versioning and no backups. Before it hosts real
@@ -28,7 +28,7 @@ locals {
     private = "${var.bucket_prefix}-site-staging-private"
   }
 
-  # leviosa-care/staging/s3: the variable names the app reads (.env.example).
+  # "Leviosa.care Project"/staging/s3: the variable names the app reads (.env.example).
   # Listed statically: for_each cannot take keys of a map holding a secret.
   infisical_care_s3_names = toset([
     "S3_REGION", "S3_BUCKET", "S3_PRIVATE_BUCKET", "S3_ACCESS_KEY_ID", "S3_SECRET_ACCESS_KEY", "MEDIA_PUBLIC_BASE_URL",
@@ -44,12 +44,12 @@ locals {
 }
 
 variable "care_infisical_project_id" {
-  description = "ID of the Infisical `leviosa-care` project, where Terraform writes staging /s3"
+  description = "ID of the Infisical project \"Leviosa.care Project\", where Terraform writes staging /s3"
   type        = string
 
   validation {
     condition     = can(regex("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", var.care_infisical_project_id))
-    error_message = "care_infisical_project_id must be the UUID of the Infisical `leviosa-care` project; set it in terraform.tfvars."
+    error_message = "care_infisical_project_id must be the UUID of the Infisical project \"Leviosa.care Project\"; set it in terraform.tfvars."
   }
 }
 

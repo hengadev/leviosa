@@ -18,7 +18,7 @@
 
 # ── Postgres role and database ───────────────────────────────────────────────
 
-- name: Check the leviosa-care Infisical project ID is set
+- name: Check the Leviosa.care Project Infisical ID is set
   ansible.builtin.assert:
     that:
       - care_infisical_project_id is match('^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$')
@@ -26,7 +26,7 @@
     fail_msg: >-
       care_infisical_project_id is still a placeholder in
       infra/terraform/terraform.tfvars: set it to the ID of the Infisical
-      `leviosa-care` project (Project settings > Project ID).
+      "Leviosa.care Project" project (Project settings > Project ID).
     quiet: true
 
 # Through the operator's own `infisical login`, on the control machine, as
@@ -87,7 +87,7 @@
     msg: >-
       Could not read from Infisical: {{ care_unread | join(', ') }}. Run
       `infisical login`, check both project IDs in terraform.tfvars and that
-      leviosa-care/staging/db holds POSTGRES_USER, POSTGRES_PASSWORD and
+      "Leviosa.care Project"/staging/db holds POSTGRES_USER, POSTGRES_PASSWORD and
       POSTGRES_DB.
   when: care_unread | default([]) | length > 0
 
