@@ -8,6 +8,7 @@ export const CONTACT_EMAIL = "contact@leviosa.care";
 export const HOST = {
     name: "Hetzner Online GmbH",
     address: "Industriestr. 25, 91710 Gunzenhausen, Allemagne",
+    phone: "+49 9831 505-0",
 };
 
 /** One section of a legal page: a heading, paragraphs, then an optional list. */

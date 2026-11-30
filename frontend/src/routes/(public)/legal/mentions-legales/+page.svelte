@@ -13,7 +13,7 @@
         },
         {
             title: "Hébergement",
-            paragraphs: [`Le présent site est hébergé par ${HOST.name}, ${HOST.address}.`],
+            paragraphs: [`Le présent site est hébergé par ${HOST.name}, ${HOST.address}.`, `Téléphone : ${HOST.phone}`],
         },
         {
             title: "Propriété intellectuelle",
@@ -35,4 +35,4 @@
     <meta name="description" content="Mentions légales du site Leviosa Care : éditeur, hébergeur et propriété intellectuelle." />
 </svelte:head>
 
-<Sections title="Mentions légales" updated="2026-11-07" {sections} />
+<Sections title="Mentions légales" updated="2026-12-01" {sections} />
