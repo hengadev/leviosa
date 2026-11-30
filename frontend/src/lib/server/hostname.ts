@@ -52,21 +52,16 @@ export function isStaffDomain(hostname: string): boolean {
 }
 
 /**
- * Get cookie domain for cross-subdomain sessions
- * Returns the parent domain with leading dot to allow subdomains
- * Returns null for localhost (no domain attribute needed)
+ * Cookie domain: none, so every cookie is host-only. Livio's hosts (livio,
+ * admin, staff and their staging twins) each keep their own session, and no
+ * Livio cookie reaches another app on *.leviosa.care. Login is already per
+ * host (the sign-in page redirects to / on the same host).
+ *
+ * Until 2026-11 this returned '.leviosa.care'; legacy-cookies.ts expires the
+ * shared cookies browsers still hold. Kept as a function so every set and
+ * delete keeps going through one place.
  */
-export function getCookieDomain(hostname: string): string | null {
-	// Localhost: don't set domain attribute
-	if (hostname.startsWith('localhost') || hostname.startsWith('127.0.0.1')) {
-		return null;
-	}
-
-	// leviosa.care domains
-	if (hostname.endsWith('.leviosa.care') || hostname === 'leviosa.care') {
-		return '.leviosa.care';
-	}
-
+export function getCookieDomain(_hostname: string): string | null {
 	return null;
 }
 
@@ -84,8 +79,8 @@ export function isStagingHost(hostname: string): boolean {
 
 /**
  * Return the session cookie name for the given hostname.
- * Staging uses a distinct name so it never conflicts with the production
- * cookie that shares the same `.leviosa.care` domain.
+ * Staging uses a distinct name: its cookies used to share the
+ * `.leviosa.care` domain with production's (now host-only, but kept).
  */
 export function getSessionCookieName(hostname: string): string {
 	return isStagingHost(hostname) ? 'leviosa_access_token_staging' : 'leviosa_access_token';

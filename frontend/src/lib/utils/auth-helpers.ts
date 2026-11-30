@@ -14,7 +14,7 @@ import type { Cookies } from '@sveltejs/kit';
  */
 // The cookie names the backend always sets and expects. The browser may store
 // them under other names (sessionCookieName, refreshCookieName) so that staging
-// and production sessions don't collide on the shared .leviosa.care domain.
+// and production sessions stay apart (they once shared the .leviosa.care domain).
 const BACKEND_ACCESS_COOKIE = 'leviosa_access_token';
 const BACKEND_REFRESH_COOKIE = 'leviosa_refresh_token';
 
@@ -82,8 +82,8 @@ export function forwardAuthCookies(
         if (!options.path) continue;
 
         // The backend runs as an internal service so its domain attribute is irrelevant.
-        // Use the environment-aware cookieDomain so set and delete always use the same scope.
-        if (cookieDomain !== undefined) options.domain = cookieDomain;
+        // Always use the frontend's scope (host-only: undefined) so set and delete match.
+        options.domain = cookieDomain;
 
         cookies.set(name, value, { ...options, path: options.path });
     }

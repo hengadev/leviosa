@@ -4,6 +4,7 @@ import * as env from "$app/env/private"
 
 import { handleLoginRedirect } from '#lib/utils/redirect.ts';
 import { getMockUserByRole } from '#lib/data/user.ts';
+import { legacyCookieExpiries, withLegacyCookiesExpired } from '#lib/server/legacy-cookies.ts';
 import { isAdminDomain, isStaffDomain, getSessionCookieName, getRefreshCookieName, getCookieDomain } from '#lib/server/hostname.ts';
 import { forwardAuthCookies } from '#lib/utils/auth-helpers.ts';
 
@@ -43,7 +44,7 @@ function bodyLimitResponse(request: Request, pathname: string): Response | null 
     return Number(length) > DEFAULT_BODY_LIMIT ? new Response('Payload Too Large', { status: 413 }) : null;
 }
 
-export const handle: Handle = async ({ event, resolve }) => {
+const handleRequest: Handle = async ({ event, resolve }) => {
     const bodyLimit = bodyLimitResponse(event.request, event.url.pathname);
     if (bodyLimit) return bodyLimit;
 
@@ -216,3 +217,12 @@ function clearTokens(event: RequestEvent) {
         event.cookies.delete(name, { path: '/', domain: event.locals.cookieDomain });
     }
 }
+
+// Every response also expires the shared .leviosa.care copies of the
+// cookies the request carries (legacy-cookies.ts: remove after the
+// transition). Redirects thrown above skip it; the next response does it.
+export const handle: Handle = async (input) => {
+    const response = await handleRequest(input);
+    const expiries = legacyCookieExpiries(input.event.url.hostname, input.event.request.headers.get('cookie'));
+    return withLegacyCookiesExpired(response, expiries);
+};
