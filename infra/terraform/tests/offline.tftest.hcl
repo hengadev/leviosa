@@ -382,10 +382,10 @@ run "server_and_dns" {
       toset([for r in cloudflare_dns_record.web : r.name]) == toset([
         "livio.leviosa.care", "admin.leviosa.care", "staff.leviosa.care",
         "staging.leviosa.care", "admin-staging.leviosa.care", "staff-staging.leviosa.care",
-        "projet.leviosa.care",
+        "projet.leviosa.care", "pro-projet.leviosa.care", "admin-projet.leviosa.care",
       ])
     )
-    error_message = "The server's hosts, each with an A and an AAAA record, must be exactly livio, admin, staff, staging, admin-staging, staff-staging and projet (no analytics)."
+    error_message = "The server's hosts, each with an A and an AAAA record, must be exactly livio, admin, staff, staging, admin-staging, staff-staging, projet, pro-projet and admin-projet (no analytics)."
   }
 
   assert {

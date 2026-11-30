@@ -146,10 +146,12 @@ staging.leviosa.care, admin-staging.leviosa.care, staff-staging.leviosa.care {
 # ─── leviosa.care's demo ─────────────────────────────────────────────────────
 
 # The Leviosa rental website (separate repo ../leviosa.care; its own stack in
-# /opt/leviosa-care, Terraform in care.tf). One SvelteKit server takes
-# everything, Stripe's notification (/paiement/notification) included.
-# Open like staging, and kept out of search results the same way.
-projet.leviosa.care {
+# /opt/leviosa-care, Terraform in care.tf). One SvelteKit server, three hosts:
+# the public website, the practitioner portal and the administration; the
+# app picks the interface from the Host header, which Caddy passes through
+# unchanged. Stripe's notification (/paiement/notification) answers on any
+# of them. Open like staging, and kept out of search results the same way.
+projet.leviosa.care, pro-projet.leviosa.care, admin-projet.leviosa.care {
 	import tls_{$LEVIOSA_CADDY_TLS:cloudflare}
 
 	reverse_proxy care_app:3000 {

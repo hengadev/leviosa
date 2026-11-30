@@ -1,6 +1,8 @@
 # ─────────────────────────────────────────────────────────────────────────────
 # leviosa.care: the Leviosa rental website's demo (a separate repository,
-# ../leviosa.care), served at https://projet.leviosa.care from this server.
+# ../leviosa.care), served from this server on three hosts, one per
+# interface: projet (public website), pro-projet (practitioner portal) and
+# admin-projet (administration).
 #
 # It is a guest here: its own stack (/opt/leviosa-care), its own Postgres
 # role and database on production's Postgres, its own buckets and IAM user.
@@ -10,7 +12,8 @@
 #                   app builds URLs as https://<bucket>.s3.<region>.amazonaws.com
 #   private bucket  practitioners' supporting documents and invoices; no
 #                   anonymous access, the app hands out presigned URLs
-# Both take presigned PUTs from the browser, hence CORS for the site's origin.
+# Both take presigned PUTs from the browser, from the administration and the
+# portal only (the public website uploads nothing), hence their CORS origins.
 #
 # The IAM key and bucket names are written into the Infisical project
 # "Leviosa.care Project" (staging, folder /s3), which the Agent renders into the app's env
@@ -21,7 +24,7 @@
 # ─────────────────────────────────────────────────────────────────────────────
 
 locals {
-  care_origin = "https://projet.${var.domain_name}"
+  care_upload_origins = ["https://admin-projet.${var.domain_name}", "https://pro-projet.${var.domain_name}"]
 
   care_buckets = {
     media   = "${var.bucket_prefix}-site-staging-media"
@@ -110,7 +113,7 @@ resource "aws_s3_bucket_cors_configuration" "care" {
 
   cors_rule {
     allowed_methods = ["PUT", "GET", "HEAD"]
-    allowed_origins = [local.care_origin]
+    allowed_origins = local.care_upload_origins
     allowed_headers = ["*"]
     expose_headers  = ["ETag"]
     max_age_seconds = 3600
