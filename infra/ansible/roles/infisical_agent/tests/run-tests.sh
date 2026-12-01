@@ -147,6 +147,7 @@ EXPECTED = [
     ("prod", "rabbitmq", None),
     ("prod", "backup", None),
     ("prod", "admin", None),
+    ("prod", "observability", "alloy"),
     ("staging", "backend", "staging_backend"),
     ("staging", "frontend", "staging_frontend"),
     ("staging", "redis", "staging_redis"),
@@ -345,7 +346,7 @@ results = json.load(open(sys.argv[1]))
 script, fake_pid = sys.argv[2], sys.argv[3]
 EXPECTED = [(e, n) for e in ("prod", "staging")
             for n in (["backend", "frontend", "redis", "caddy", "postgres",
-                       "rabbitmq", "backup", "admin"] if e == "prod"
+                       "rabbitmq", "backup", "admin", "observability"] if e == "prod"
                       else ["backend", "frontend", "redis", "admin"])] + [("care", "care")]
 seen = [(r["item"]["env"], r["item"]["name"]) for r in results["results"]]
 assert sorted(seen) == sorted(EXPECTED), seen
