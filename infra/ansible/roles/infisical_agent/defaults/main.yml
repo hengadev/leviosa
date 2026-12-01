@@ -115,9 +115,11 @@ infisical_agent_templates:
   - { env: staging, name: frontend, service: staging_frontend, recreate: true }
   - { env: staging, name: redis, service: staging_redis, recreate: true }
   - { env: staging, name: admin, service: staging_admin, recreate: false }
-  # leviosa.care's demo: one env file for its app and one-offs, from the
-  # `leviosa-care` Infisical project (render-template.sh's `care`).
+  # leviosa.care's demo, from the "Leviosa.care Project" Infisical project
+  # (render-template.sh's `care`): its app and one-offs, and its own
+  # Postgres (first init only, like production's: rewrite, no command).
   - { env: care, name: care, service: care_app, recreate: true }
+  - { env: care, name: postgres, service: care_postgres, recreate: false }
 
 # Infisical CLI apt repository.
 infisical_agent_apt_baseurl: "https://artifacts-cli.infisical.com"

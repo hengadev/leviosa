@@ -4,9 +4,10 @@
 # interface: projet (public website), pro-projet (practitioner portal) and
 # admin-projet (administration).
 #
-# It is a guest here: its own stack (/opt/leviosa-care), its own Postgres
-# role and database on production's Postgres, its own buckets and IAM user.
-# It shares nothing else with Livio, and nothing of Livio's can reach it.
+# It is a guest here today and is meant to own this server once Livio moves
+# elsewhere: its own stack (/opt/leviosa-care) with its own Postgres
+# container, its own buckets and IAM user. It shares only Caddy with Livio,
+# and nothing of Livio's can reach its database.
 #
 #   media bucket    public-read objects (photos shown on the website); the
 #                   app builds URLs as https://<bucket>.s3.<region>.amazonaws.com

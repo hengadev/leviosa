@@ -1,15 +1,12 @@
 ---
 # care role: leviosa.care's demo (separate repo ../leviosa.care, served at
-# https://projet.leviosa.care; terraform/care.tf). A guest on this server:
-# its stack root, its Postgres role and database on production's Postgres,
-# and the daily billing run. Releases come from that repo (`make deploy`),
-# never from Ansible.
+# projet, pro-projet and admin-projet.leviosa.care; terraform/care.tf). A
+# guest on this server today, meant to own it once Livio moves: its stack
+# root and its daily billing run. Its database is its own Postgres container,
+# in its own stack. Releases come from that repo (`make deploy`), never from
+# Ansible.
 
 care_root: "{{ app_care_root | default('/opt/leviosa-care') }}"
-care_prod_root: "{{ app_prod_root | default('/opt/leviosa') }}"
-
-care_script_src: "{{ playbook_dir }}/../../compose/setup-care-db.sh"
-care_script: /usr/local/sbin/leviosa-setup-care-db
 
 # The ID of the Infisical project "Leviosa.care Project": care_infisical_project_id in
 # infra/terraform/terraform.tfvars, the one place it is set.

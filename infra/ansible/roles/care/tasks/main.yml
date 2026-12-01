@@ -16,7 +16,10 @@
     group: root
     mode: "0700"
 
-# ── Postgres role and database ───────────────────────────────────────────────
+# ── Infisical project ────────────────────────────────────────────────────────
+# The Agent renders env/care.env and env/postgres.env from this project
+# (roles/infisical_agent). The stack runs its own Postgres (care_postgres,
+# ../leviosa.care/deploy/docker-compose.care.yml): nothing to create here.
 
 - name: Check the Leviosa.care Project Infisical ID is set
   ansible.builtin.assert:
@@ -31,115 +34,6 @@
 
 # Through the operator's own `infisical login`, on the control machine, as
 # roles/shared_services does. no_log: the output holds a password.
-- name: Read production's superuser and leviosa.care's /db from Infisical
-  ansible.builtin.command:
-    argv: "{{ ['infisical', 'secrets', 'get'] + item.names
-              + ['--projectId=' ~ item.project, '--env=' ~ item.env, '--path=/db',
-                 '--output=dotenv', '--silent'] }}"
-  loop:
-    - { key: prod, project: "{{ infisical_project_id }}", env: prod, names: [POSTGRES_USER] }
-    - { key: care, project: "{{ care_infisical_project_id }}", env: staging,
-        names: [POSTGRES_USER, POSTGRES_PASSWORD, POSTGRES_DB] }
-  loop_control:
-    label: "{{ item.key }}/db"
-  delegate_to: localhost
-  become: false
-  register: care_lookup
-  changed_when: false
-  check_mode: false
-  no_log: true
-
-# {"prod": {"POSTGRES_USER": ...}, "care": {...}}; regex_findall gives
-# (key, quote, value) per line.
-- name: Parse the Infisical values
-  ansible.builtin.set_fact:
-    care_values: >-
-      {{ care_values | default({}) | combine({
-           item.item.key:
-             dict((item.stdout | regex_findall(care_dotenv_pattern, multiline=True) | map('first'))
-                  | zip(item.stdout | regex_findall(care_dotenv_pattern, multiline=True) | map('last')))
-         }) }}
-  loop: "{{ care_lookup.results }}"
-  loop_control:
-    label: "{{ item.item.key }}/db"
-  vars:
-    care_dotenv_pattern: >-
-      ^([A-Z][A-Z0-9_]*)=(['"]?)(.*)\2$
-  no_log: true
-
-# Names only, never a value, so the failure below can be shown.
-- name: Find the values Infisical did not return
-  ansible.builtin.set_fact:
-    care_unread: >-
-      {{ care_unread | default([]) + ([item.item.key ~ '/db (exit ' ~ item.rc ~ ')']
-         if item.rc != 0
-         else item.item.names
-              | reject('in', care_values[item.item.key] | dict2items
-                             | rejectattr('value', 'match', '^$|^[*]') | map(attribute='key') | list)
-              | map('regex_replace', '^', item.item.key ~ '/db ') | list) }}
-  loop: "{{ care_lookup.results }}"
-  loop_control:
-    label: "{{ item.item.key }}/db"
-  no_log: true
-
-- name: Fail when a value could not be read from Infisical
-  ansible.builtin.fail:
-    msg: >-
-      Could not read from Infisical: {{ care_unread | join(', ') }}. Run
-      `infisical login`, check both project IDs in terraform.tfvars and that
-      "Leviosa.care Project"/staging/db holds POSTGRES_USER, POSTGRES_PASSWORD and
-      POSTGRES_DB.
-  when: care_unread | default([]) | length > 0
-
-- name: Find production's Postgres container
-  ansible.builtin.command:
-    argv: [docker, compose, --project-directory, "{{ care_prod_root }}", ps, --quiet, postgres]
-  register: care_postgres
-  changed_when: false
-  failed_when: care_postgres.rc != 0 or care_postgres.stdout | length == 0
-  when: not ansible_check_mode
-
-- name: Install the care database script
-  ansible.builtin.copy:
-    src: "{{ care_script_src }}"
-    dest: "{{ care_script }}"
-    owner: root
-    group: root
-    mode: "0700"
-
-- name: Set up leviosa.care's Postgres role and database
-  ansible.builtin.command:
-    argv:
-      - bash
-      - -c
-      - 'set -a && . /dev/stdin && set +a && exec "$0" "$@"'
-      - "{{ care_script }}"
-      - "{{ care_postgres.stdout }}"
-    stdin: |
-      PROD_DB_USER={{ care_values.prod.POSTGRES_USER | quote }}
-      CARE_DB_USER={{ care_values.care.POSTGRES_USER | quote }}
-      CARE_DB_PASSWORD={{ care_values.care.POSTGRES_PASSWORD | quote }}
-      CARE_DB_NAME={{ care_values.care.POSTGRES_DB | quote }}
-  register: care_db_setup
-  changed_when: >-
-    care_db_setup.stdout is search('^setup-care-db: changed$', multiline=True)
-  failed_when: false
-  when: not ansible_check_mode
-  no_log: true
-
-# The script prints no password, so its output is safe to show.
-- name: Report the care database script's failure
-  ansible.builtin.fail:
-    msg: "{{ (care_db_setup.stdout_lines | default([])) + (care_db_setup.stderr_lines | default([])) }}"
-  when:
-    - care_db_setup is not skipped
-    - care_db_setup.rc | default(0) != 0
-
-- name: Show what the care database script did
-  ansible.builtin.debug:
-    msg: "{{ care_db_setup.stdout_lines }}"
-  when: care_db_setup is not skipped
-
 # ── Daily billing run ────────────────────────────────────────────────────────
 
 - name: Install the billing run's script

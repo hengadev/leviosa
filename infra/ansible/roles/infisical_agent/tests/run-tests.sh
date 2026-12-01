@@ -154,6 +154,7 @@ EXPECTED = [
     ("staging", "admin", None),
     # leviosa.care's demo (terraform/care.tf).
     ("care", "care", "care_app"),
+    ("care", "postgres", None),
 ]
 entries = cfg["templates"]
 assert len(entries) == len(EXPECTED), f"{len(entries)} template entries"
@@ -347,7 +348,7 @@ script, fake_pid = sys.argv[2], sys.argv[3]
 EXPECTED = [(e, n) for e in ("prod", "staging")
             for n in (["backend", "frontend", "redis", "caddy", "postgres",
                        "rabbitmq", "backup", "admin", "observability"] if e == "prod"
-                      else ["backend", "frontend", "redis", "admin"])] + [("care", "care")]
+                      else ["backend", "frontend", "redis", "admin"])] + [("care", "care"), ("care", "postgres")]
 seen = [(r["item"]["env"], r["item"]["name"]) for r in results["results"]]
 assert sorted(seen) == sorted(EXPECTED), seen
 for r in results["results"]:

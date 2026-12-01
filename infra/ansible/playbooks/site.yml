@@ -204,9 +204,8 @@
     - role: shared_services
       tags: ['shared_services', 'setup']
 
-    # leviosa.care's demo (../leviosa.care, https://projet.leviosa.care):
-    # its stack root, its Postgres role and database on production's
-    # Postgres, its daily billing timer. Needs Postgres up (above).
+    # leviosa.care's demo (../leviosa.care, projet.leviosa.care): its stack
+    # root and its daily billing timer. Its stack brings its own Postgres.
     - role: care
       tags: ['care']
 
