@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# shellcheck disable=SC2154
+# ^ the backup_* settings come from care-backup.conf, through the library.
+# Managed by Ansible (roles/care) — DO NOT EDIT ON THE SERVER
+#
+# leviosa-care-backup — leviosa.care's daily database backup, run as root by
+# leviosa-care-backup.timer. By hand: `systemctl start leviosa-care-backup`.
+#
+#   pg_dump -Fc of the app's database, from its running care_postgres
+#   container, checked with pg_restore -l, then age-encrypted with the
+#   operator's PUBLIC key (the same as Livio's snapshot: roles/backup)
+#     -> db/<YYYY>/<MM>/<DD>/leviosa_care_<UTC>.dump.age
+#   The newest plain dump also stays on the server as
+#   <work dir>/latest.dump (root 0600), for a quick restore after a mistake.
+#
+# Unlike Livio's, this database holds personal data in clear (names,
+# addresses, payment references): what leaves the server is only the
+# ciphertext, and the server holds no key that can decrypt it.
+# The shared library is Livio's (roles/backup/files/leviosa-backup-lib.sh),
+# installed by this role under its own path. Recovery: ../leviosa.care's
+# deploy/README.md, "Backups and recovery".
+
+# shellcheck source=../../backup/files/leviosa-backup-lib.sh
+. "${LEVIOSA_BACKUP_LIB:-/usr/local/lib/leviosa-care-backup/lib.sh}"
+
+backup_init
+recipient=$(grep -E '^age1[0-9a-z]{58}$' "$backup_age_recipient_file" | head -n 1) ||
+	die "$backup_age_recipient_file holds no age public key (age1…)"
+
+log "starting the daily backup ($timestamp)"
+work=$(mktemp -d "$backup_work_dir/run.XXXXXX")
+trap 'rm -rf "$work"' EXIT
+
+db=$(db_container)
+dump=$work/leviosa_care_$timestamp.dump
+log "dumping database $POSTGRES_DB"
+docker exec "$db" pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc >"$dump" ||
+	die "pg_dump failed"
+tables=$(docker exec -i "$db" pg_restore -l <"$dump" | grep -c ' TABLE DATA ') ||
+	die "the dump is unreadable or empty (pg_restore -l)"
+log "dump holds $tables tables"
+
+age -r "$recipient" -o "$dump.age" "$dump" || die "encryption failed; nothing uploaded"
+upload "$dump.age" "db/$date_prefix/$(basename "$dump").age"
+install -m 0600 "$dump" "$backup_work_dir/latest.dump"
+
+heartbeat care_backup
+log "OK: daily backup done"

@@ -1,0 +1,14 @@
+# {{ ansible_managed }}
+# {{ job.description }} (roles/care).
+# `systemctl list-timers 'leviosa-care-*'` shows the next run.
+[Unit]
+Description={{ job.description }} timer
+
+[Timer]
+OnCalendar={{ job.on_calendar }}
+# A run missed while the server was off happens at the next boot.
+Persistent=true
+RandomizedDelaySec=5min
+
+[Install]
+WantedBy=timers.target

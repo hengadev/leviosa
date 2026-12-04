@@ -1,0 +1,25 @@
+# {{ ansible_managed }}
+# shellcheck shell=bash disable=SC2034
+# ^ read by the scripts that source this file.
+#
+# roles/care: what leviosa-care-backup and leviosa-care-snapshot read,
+# through the shared library (Livio's, roles/backup). Paths and names only,
+# no secret: the credentials come from the Agent-rendered backup.env.
+
+backup_require_root=1
+backup_env_file={{ care_backup_env_file | quote }}
+backup_work_dir={{ care_backup_work_dir | quote }}
+backup_textfile_dir={{ care_backup_textfile_dir | quote }}
+
+backup_compose_project={{ care_compose_project | quote }}
+backup_db_service=care_postgres
+
+backup_aws_cli_image={{ care_backup_aws_cli_image | quote }}
+backup_aws_endpoint_url=
+backup_docker_network=
+
+backup_snapshot_template={{ (care_backup_lib_dir ~ '/snapshot.json.tmpl') | quote }}
+backup_age_recipient_file={{ (care_backup_lib_dir ~ '/backup-age.pub') | quote }}
+backup_infisical_domain={{ care_backup_infisical_domain | quote }}
+backup_infisical_client_id_file={{ (care_backup_infisical_credentials_dir ~ '/client-id') | quote }}
+backup_infisical_client_secret_file={{ (care_backup_infisical_credentials_dir ~ '/client-secret') | quote }}

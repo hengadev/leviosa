@@ -20,3 +20,37 @@ care_infisical_project_id: >-
 # the first, off-session. Time is the server's (UTC): 10:00 UTC is 06:00 in
 # Martinique, after the app's day has turned.
 care_billing_on_calendar: "*-*-* 10:00:00"
+
+# ── Backups ──────────────────────────────────────────────────────────────────
+# leviosa-care-backup (daily database dump) and leviosa-care-snapshot (weekly
+# Infisical snapshot), both age-encrypted with the operator's public key and
+# uploaded to the bucket of terraform/care.tf (aws_s3_bucket.care_backups),
+# with the never-delete key the Agent renders into env/backup.env. They use
+# Livio's backup library (roles/backup/files/leviosa-backup-lib.sh),
+# installed under their own path with their own configuration.
+care_compose_project: leviosa-care
+care_backup_env_file: "{{ care_root }}/env/backup.env"
+care_backup_work_dir: /var/backups/leviosa-care
+care_backup_lib_dir: /usr/local/lib/leviosa-care-backup
+care_backup_conf_file: /etc/leviosa/care-backup.conf
+# The heartbeat Livio's Alloy agent pushes to the homelab (roles/observability):
+# leviosa_care_backup_last_success_timestamp_seconds and
+# leviosa_care_snapshot_last_success_timestamp_seconds. A timestamp only.
+care_backup_textfile_dir: /var/lib/leviosa-metrics
+# Same pinned image as roles/backup.
+care_backup_aws_cli_image: amazon/aws-cli:2.37.10
+# The operator's age PUBLIC key, shared with Livio's snapshot.
+care_backup_age_public_key_file: "{{ role_path }}/../backup/files/backup-age.pub"
+care_backup_library_file: "{{ role_path }}/../backup/files/leviosa-backup-lib.sh"
+care_backup_snapshot_template_file: "{{ role_path }}/../backup/files/leviosa-snapshot.json.tmpl"
+care_backup_infisical_domain: "{{ infisical_agent_host | default('https://secrets.henga.dev') }}"
+care_backup_infisical_credentials_dir: "{{ infisical_agent_credentials_dir | default('/etc/infisical-agent/credentials') }}"
+# Paris time, as Livio's (03:00 and Sunday 04:00), half an hour later so the
+# two daily dumps never run together.
+care_backup_jobs:
+  - name: leviosa-care-backup
+    description: leviosa.care daily backup (database, encrypted)
+    on_calendar: "*-*-* 03:30:00 Europe/Paris"
+  - name: leviosa-care-snapshot
+    description: leviosa.care weekly encrypted Infisical snapshot
+    on_calendar: "Sun *-*-* 04:30:00 Europe/Paris"

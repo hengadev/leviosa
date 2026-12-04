@@ -61,3 +61,113 @@
     state: started
     daemon_reload: true
   when: not ansible_check_mode
+
+# ── Backups ──────────────────────────────────────────────────────────────────
+# See defaults/main.yml ("Backups") and ../leviosa.care's deploy/README.md.
+
+- name: Read the operator's age public key for leviosa.care's backups
+  ansible.builtin.set_fact:
+    care_backup_age_recipients: "{{ lookup('ansible.builtin.file', care_backup_age_public_key_file) | regex_findall('(?m)^age1[0-9a-z]{58}$') }}"
+
+- name: Refuse to install leviosa.care's backups without a real age key
+  ansible.builtin.assert:
+    that: care_backup_age_recipients | length == 1
+    fail_msg: >-
+      roles/backup/files/backup-age.pub must hold exactly one age public key
+      (age1…): leviosa.care's backups are encrypted with it. See
+      roles/backup/README.md, "The age key pair".
+    quiet: true
+
+- name: Install age and jq (encryption and the snapshot's check)
+  ansible.builtin.apt:
+    name: [age, jq]
+    state: present
+
+- name: Create leviosa.care's backup directories
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "{{ item.mode }}"
+  loop:
+    - { path: "{{ care_backup_lib_dir }}", mode: "0755" }
+    - { path: "{{ care_backup_conf_file | dirname }}", mode: "0755" }
+    - { path: "{{ care_backup_work_dir }}", mode: "0700" }
+    - { path: "{{ care_backup_textfile_dir }}", mode: "0755" }
+  loop_control:
+    label: "{{ item.path }}"
+
+- name: Install leviosa.care's backup configuration (paths and names, no secret)
+  ansible.builtin.template:
+    src: care-backup.conf.j2
+    dest: "{{ care_backup_conf_file }}"
+    owner: root
+    group: root
+    mode: "0644"
+
+# The library reads LEVIOSA_BACKUP_CONF, else Livio's /etc/leviosa/backup.conf:
+# this copy points it at leviosa.care's configuration instead.
+- name: Install the backup library for leviosa.care
+  ansible.builtin.copy:
+    content: "{{ lookup('ansible.builtin.file', care_backup_library_file)
+      | replace('${LEVIOSA_BACKUP_CONF:-/etc/leviosa/backup.conf}', '${LEVIOSA_BACKUP_CONF:-' ~ care_backup_conf_file ~ '}') }}\n"
+    dest: "{{ care_backup_lib_dir }}/lib.sh"
+    owner: root
+    group: root
+    mode: "0644"
+
+# `copy` with the placeholders replaced, never `template`: the file holds Go
+# template braces.
+- name: Install the snapshot template and the age public key for leviosa.care
+  ansible.builtin.copy:
+    content: "{{ item.content }}"
+    dest: "{{ care_backup_lib_dir }}/{{ item.dest }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - dest: snapshot.json.tmpl
+      content: "{{ (lookup('ansible.builtin.file', care_backup_snapshot_template_file)
+        | replace('__LEVIOSA_PROJECT_ID__', care_infisical_project_id)
+        | replace('__LEVIOSA_ENV__', 'staging')) ~ '\n' }}"
+    - dest: backup-age.pub
+      content: "{{ care_backup_age_recipients | first ~ '\n' }}"
+  loop_control:
+    label: "{{ item.dest }}"
+
+- name: Install leviosa.care's backup scripts
+  ansible.builtin.copy:
+    src: "{{ item.name }}"
+    dest: "/usr/local/sbin/{{ item.name }}"
+    owner: root
+    group: root
+    mode: "0750"
+  loop: "{{ care_backup_jobs }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Install leviosa.care's backup services and timers
+  ansible.builtin.template:
+    src: "leviosa-care-backup-job.{{ item.1 }}.j2"
+    dest: "/etc/systemd/system/{{ item.0.name }}.{{ item.1 }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop: "{{ care_backup_jobs | product(['service', 'timer']) | list }}"
+  loop_control:
+    label: "{{ item.0.name }}.{{ item.1 }}"
+  vars:
+    job: "{{ item.0 }}"
+  notify: Reload systemd for care
+
+- name: Enable leviosa.care's backup timers
+  ansible.builtin.systemd_service:
+    name: "{{ item.name }}.timer"
+    enabled: true
+    state: started
+    daemon_reload: true
+  loop: "{{ care_backup_jobs }}"
+  loop_control:
+    label: "{{ item.name }}.timer"
+  when: not ansible_check_mode
