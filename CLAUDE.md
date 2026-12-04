@@ -165,3 +165,6 @@ On a push to `main` that passes every check, CI builds and pushes `henga/leviosa
 Releases never go through Ansible or an operator's computer: the single release entry point is `deploy <stack> <sha>`, which the CI key can run only through the deploy gate (`infra/compose/README.md`, `infra/ansible/roles/deploy_gate/README.md`). Ansible (`make setup`) only sets the server up; Terraform (`make infra-*`) only creates infrastructure. See `make help` at the repo root for the full command list.
 
 **Merge Strategy:** Rebase and merge only (preserves full commit history)
+
+### alivia (copy of this repo)
+`hengadev/alivia` is a copy of this repository. It is not a GitHub fork, and its local clone is `/home/henga/Documents/projects/livio/alivia`. To "get the new commits from alivia", follow `docs/runbooks/alivia-sync.md`: fetch the `alivia` remote, list the commits not yet brought back, leave out the alivia-only ones, then `cherry-pick -x` the rest onto a `sync/alivia-<date>` branch.
