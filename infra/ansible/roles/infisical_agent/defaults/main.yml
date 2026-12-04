@@ -120,6 +120,9 @@ infisical_agent_templates:
   # Postgres (first init only, like production's: rewrite, no command).
   - { env: care, name: care, service: care_app, recreate: true }
   - { env: care, name: postgres, service: care_postgres, recreate: false }
+  # Its backup jobs (roles/care: leviosa-care-backup, leviosa-care-snapshot)
+  # read /backup (Terraform, care.tf) and the /db names fresh on each run.
+  - { env: care, name: backup, service: care_backup, recreate: false }
 
 # Infisical CLI apt repository.
 infisical_agent_apt_baseurl: "https://artifacts-cli.infisical.com"
