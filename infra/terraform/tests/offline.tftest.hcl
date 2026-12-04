@@ -74,6 +74,12 @@ override_resource {
 }
 
 override_resource {
+  target          = aws_s3_bucket.care_backups
+  override_during = plan
+  values          = { arn = "arn:aws:s3:::leviosa-care-site-staging-backups" }
+}
+
+override_resource {
   target          = aws_kms_key.encx["staging"]
   override_during = plan
   values = {
@@ -224,6 +230,39 @@ run "backup_user_can_write_and_read_but_not_delete" {
       s.Effect == "Allow" && toset(keys(s)) == toset(["Sid", "Effect", "Action", "Resource"])
     ])
     error_message = "Backup policy statements must be plain Allow statements."
+  }
+}
+
+run "care_backup_user_can_write_and_read_but_not_delete" {
+  command = plan
+
+  assert {
+    condition = toset(flatten([
+      for s in jsondecode(aws_iam_user_policy.care_backup.policy).Statement : s.Action
+    ])) == toset(["s3:ListBucket", "s3:GetObject", "s3:PutObject", "s3:AbortMultipartUpload"])
+    error_message = "leviosa.care's backup policy may allow only list, get, put and abort-multipart-upload."
+  }
+
+  assert {
+    condition = toset(flatten([
+      for s in jsondecode(aws_iam_user_policy.care_backup.policy).Statement : s.Resource
+    ])) == toset(["arn:aws:s3:::leviosa-care-site-staging-backups", "arn:aws:s3:::leviosa-care-site-staging-backups/*"])
+    error_message = "leviosa.care's backup policy must name only its own backup bucket."
+  }
+
+  assert {
+    condition = alltrue([
+      for b in ["media", "private"] : aws_s3_bucket_versioning.care[b].versioning_configuration[0].status == "Enabled"
+    ]) && aws_s3_bucket_versioning.care_backups.versioning_configuration[0].status == "Enabled"
+    error_message = "leviosa.care's buckets and its backup bucket must be versioned."
+  }
+
+  assert {
+    condition = toset([for s in infisical_secret.care_backup : "${s.env_slug}${s.folder_path}/${s.name}"]) == toset([
+      "staging/backup/BACKUP_AWS_ACCESS_KEY_ID", "staging/backup/BACKUP_AWS_SECRET_ACCESS_KEY",
+      "staging/backup/BACKUP_S3_BUCKET", "staging/backup/BACKUP_AWS_REGION",
+    ])
+    error_message = "leviosa.care's backup key goes to staging /backup of its own project."
   }
 }
 

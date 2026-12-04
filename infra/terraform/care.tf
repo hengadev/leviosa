@@ -20,8 +20,14 @@
 # "Leviosa.care Project" (staging, folder /s3), which the Agent renders into the app's env
 # file. Terraform's Infisical identity needs write access to that project.
 #
-# Only a demo for now: no versioning and no backups. Before it hosts real
-# data, give it the same treatment as Livio's media (s3.tf) and backups.
+# Recovery (the Ansible care role runs the jobs; ../leviosa.care's
+# deploy/README.md has the procedures):
+#   - both buckets are versioned: a deleted or replaced file stays
+#     recoverable for var.media_noncurrent_version_days;
+#   - the backups bucket receives the daily database dump and the weekly
+#     Infisical snapshot, both age-encrypted, written by an IAM user that can
+#     never delete (a leaked key or a compromised server cannot erase them);
+#     its key goes to "Leviosa.care Project"/staging/backup.
 # ─────────────────────────────────────────────────────────────────────────────
 
 locals {
@@ -31,6 +37,7 @@ locals {
     media   = "${var.bucket_prefix}-site-staging-media"
     private = "${var.bucket_prefix}-site-staging-private"
   }
+  care_backup_bucket_name = "${var.bucket_prefix}-site-staging-backups"
 
   # "Leviosa.care Project"/staging/s3: the variable names the app reads (.env.example).
   # Listed statically: for_each cannot take keys of a map holding a secret.
@@ -65,6 +72,15 @@ resource "aws_s3_bucket" "care" {
     Name        = "leviosa.care ${each.key} - staging"
     Environment = "staging"
     App         = "leviosa.care"
+  }
+}
+
+resource "aws_s3_bucket_versioning" "care" {
+  for_each = local.care_buckets
+  bucket   = aws_s3_bucket.care[each.key].id
+
+  versioning_configuration {
+    status = "Enabled"
   }
 }
 
@@ -133,6 +149,18 @@ resource "aws_s3_bucket_lifecycle_configuration" "care" {
       days_after_initiation = 7
     }
   }
+
+  rule {
+    id     = "expire-noncurrent-versions"
+    status = "Enabled"
+    filter {}
+    noncurrent_version_expiration {
+      noncurrent_days = var.media_noncurrent_version_days
+    }
+  }
+
+  # Lifecycle rules apply to versions, so versioning must be on first.
+  depends_on = [aws_s3_bucket_versioning.care]
 }
 
 resource "aws_iam_user" "care" {
@@ -178,4 +206,131 @@ resource "infisical_secret" "care_s3" {
   folder_path  = "/s3"
   name         = each.key
   value        = local.infisical_care_s3_values[each.key]
+}
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Backups: the bucket and its writer (roles/care: leviosa-care-backup daily,
+# leviosa-care-snapshot weekly). Same shape as Livio's (backups.tf).
+# ─────────────────────────────────────────────────────────────────────────────
+
+resource "aws_s3_bucket" "care_backups" {
+  bucket = local.care_backup_bucket_name
+
+  tags = {
+    Name        = "leviosa.care backups - staging"
+    Environment = "staging"
+    App         = "leviosa.care"
+  }
+}
+
+resource "aws_s3_bucket_versioning" "care_backups" {
+  bucket = aws_s3_bucket.care_backups.id
+
+  versioning_configuration {
+    status = "Enabled"
+  }
+}
+
+resource "aws_s3_bucket_server_side_encryption_configuration" "care_backups" {
+  bucket = aws_s3_bucket.care_backups.id
+
+  rule {
+    apply_server_side_encryption_by_default {
+      sse_algorithm = "AES256"
+    }
+  }
+}
+
+resource "aws_s3_bucket_public_access_block" "care_backups" {
+  bucket = aws_s3_bucket.care_backups.id
+
+  block_public_acls       = true
+  block_public_policy     = true
+  ignore_public_acls      = true
+  restrict_public_buckets = true
+}
+
+resource "aws_s3_bucket_lifecycle_configuration" "care_backups" {
+  bucket = aws_s3_bucket.care_backups.id
+
+  rule {
+    id     = "expire-backups"
+    status = "Enabled"
+
+    filter {}
+
+    expiration {
+      days = var.backup_retention_days
+    }
+
+    noncurrent_version_expiration {
+      noncurrent_days = var.backup_noncurrent_version_days
+    }
+
+    abort_incomplete_multipart_upload {
+      days_after_initiation = 1
+    }
+  }
+
+  depends_on = [aws_s3_bucket_versioning.care_backups]
+}
+
+resource "aws_iam_user" "care_backup" {
+  name = "${var.project_name}-care-staging-backup"
+  tags = {
+    Environment = "staging"
+    App         = "leviosa.care"
+  }
+}
+
+# List, read and write; never delete, never touch the bucket's configuration.
+resource "aws_iam_user_policy" "care_backup" {
+  name = "${var.project_name}-care-staging-backup-write-no-delete"
+  user = aws_iam_user.care_backup.name
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid      = "ListBackupBucket"
+        Effect   = "Allow"
+        Action   = ["s3:ListBucket"]
+        Resource = [aws_s3_bucket.care_backups.arn]
+      },
+      {
+        Sid      = "ReadWriteBackupObjects"
+        Effect   = "Allow"
+        Action   = ["s3:GetObject", "s3:PutObject", "s3:AbortMultipartUpload"]
+        Resource = ["${aws_s3_bucket.care_backups.arn}/*"]
+      },
+    ]
+  })
+}
+
+# Rotate with: ./tf.sh apply -replace=aws_iam_access_key.care_backup
+resource "aws_iam_access_key" "care_backup" {
+  user = aws_iam_user.care_backup.name
+}
+
+# "Leviosa.care Project"/staging/backup: what backup.env (the Agent's
+# `backup` template, env `care`) gives the jobs. The folder must exist.
+locals {
+  infisical_care_backup_names = toset([
+    "BACKUP_AWS_ACCESS_KEY_ID", "BACKUP_AWS_SECRET_ACCESS_KEY", "BACKUP_S3_BUCKET", "BACKUP_AWS_REGION",
+  ])
+  infisical_care_backup_values = {
+    BACKUP_AWS_ACCESS_KEY_ID     = aws_iam_access_key.care_backup.id
+    BACKUP_AWS_SECRET_ACCESS_KEY = aws_iam_access_key.care_backup.secret
+    BACKUP_S3_BUCKET             = aws_s3_bucket.care_backups.bucket
+    BACKUP_AWS_REGION            = var.aws_region
+  }
+}
+
+resource "infisical_secret" "care_backup" {
+  for_each = local.infisical_care_backup_names
+
+  workspace_id = var.care_infisical_project_id
+  env_slug     = "staging"
+  folder_path  = "/backup"
+  name         = each.key
+  value        = local.infisical_care_backup_values[each.key]
 }
