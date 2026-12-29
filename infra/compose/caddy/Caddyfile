@@ -178,3 +178,35 @@ projet.leviosa.care, pro-projet.leviosa.care, admin-projet.leviosa.care {
 		format json
 	}
 }
+
+# ─── Alivia's staging ────────────────────────────────────────────────────────
+
+# Alivia (separate repo ../alivia; its own stack in /opt/alivia, released by
+# `make deploy` in that repo). One frontend, three hosts: the booking sites,
+# the back office and the operator's console; it picks the interface from the
+# Host header. Only its frontend and backend join leviosa_network, under these
+# names. Open like staging, and kept out of search results the same way.
+alivia.leviosa.care, app-alivia.leviosa.care, console-alivia.leviosa.care {
+	import tls_{$LEVIOSA_CADDY_TLS:cloudflare}
+
+	import stack alivia-backend:3500 alivia-frontend:3000
+
+	header X-Robots-Tag "noindex"
+	header {
+		X-Robots-Tag "noindex"
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	log {
+		output file /var/log/caddy/alivia-access.log {
+			roll_size 100mb
+			roll_keep 5
+			roll_keep_for 720h
+		}
+		format json
+	}
+}

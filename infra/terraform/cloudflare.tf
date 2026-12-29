@@ -6,9 +6,10 @@ locals {
   # staff-staging. Caddy routes each to its stack. None depends on the apex,
   # so the apex can be pointed elsewhere without moving them. One level under
   # the apex only: Cloudflare's universal certificate covers *.leviosa.care,
-  # not *.livio.leviosa.care. `projet`, `pro-projet` and `admin-projet` are leviosa.care's demo (care.tf). No `analytics` host: Plausible is not on this
+  # not *.livio.leviosa.care. `projet`, `pro-projet` and `admin-projet` are leviosa.care's demo (care.tf);
+  # `alivia`, `app-alivia` and `console-alivia` are Alivia's staging (../alivia). No `analytics` host: Plausible is not on this
   # server.
-  server_hosts = toset(["livio", "admin", "staff", "staging", "admin-staging", "staff-staging", "projet", "pro-projet", "admin-projet"])
+  server_hosts = toset(["livio", "admin", "staff", "staging", "admin-staging", "staff-staging", "projet", "pro-projet", "admin-projet", "alivia", "app-alivia", "console-alivia"])
 }
 
 resource "cloudflare_dns_record" "web" {

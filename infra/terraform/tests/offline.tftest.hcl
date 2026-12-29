@@ -422,9 +422,10 @@ run "server_and_dns" {
         "livio.leviosa.care", "admin.leviosa.care", "staff.leviosa.care",
         "staging.leviosa.care", "admin-staging.leviosa.care", "staff-staging.leviosa.care",
         "projet.leviosa.care", "pro-projet.leviosa.care", "admin-projet.leviosa.care",
+        "alivia.leviosa.care", "app-alivia.leviosa.care", "console-alivia.leviosa.care",
       ])
     )
-    error_message = "The server's hosts, each with an A and an AAAA record, must be exactly livio, admin, staff, staging, admin-staging, staff-staging, projet, pro-projet and admin-projet (no analytics)."
+    error_message = "The server's hosts, each with an A and an AAAA record, must be exactly livio, admin, staff, staging, admin-staging, staff-staging, projet, pro-projet, admin-projet, alivia, app-alivia and console-alivia (no analytics)."
   }
 
   assert {

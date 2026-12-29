@@ -283,3 +283,7 @@ The GitHub repository is public. The consequences:
 ## Guest: leviosa.care's demo (projet.leviosa.care)
 
 The Leviosa rental website (separate repo `../leviosa.care`) runs on this server as a guest. It has its own stack at `/opt/leviosa-care` (`care_app` and its own Postgres, `care_postgres`, on a private network), so it shares only Caddy with Livio. It is meant to own this server once Livio moves to an HDS host; until then Livio's repo sets the server up. It also has its own buckets and IAM user (`terraform/care.tf`), its own Infisical project "Leviosa.care Project" (rendered by the same Agent into `env/care.env` and `env/postgres.env`), a Caddy site block for its three hosts (`projet`, `pro-projet`, `admin-projet`) and a daily billing timer (`ansible/roles/care`). It is released from the operator's computer with `make deploy` in that repo, never through the deploy gate. Runbook: `../leviosa.care/deploy/README.md`.
+
+## Guest: Alivia's staging (alivia.leviosa.care)
+
+Alivia (separate repo `../alivia`) runs on this server as a guest, for its client to look at. This repo only gives it a way in: a Caddy site block for its three hosts (`alivia`, `app-alivia`, `console-alivia`) and their DNS records. Its stack in `/opt/alivia` brings everything else, secrets and databases included; only `alivia-frontend` and `alivia-backend` join `leviosa_network`. It is released with `make deploy` in that repo, never through the deploy gate. Guide: `../alivia/infra/demo/README.md`.
